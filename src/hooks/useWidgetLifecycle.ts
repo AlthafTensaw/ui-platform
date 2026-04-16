@@ -36,12 +36,13 @@ export interface WidgetLifecycleResult {
   };
 }
 
-const CONTEXT_SELECTORS: Record<string, (state: unknown) => unknown> = {
-  clinicId:   selectCurrentClinicId as (s: unknown) => unknown,
-  patientId:  selectPatientId as (s: unknown) => unknown,
-  accountId:  selectAccountId as (s: unknown) => unknown,
-  claimId:    selectClaimId as (s: unknown) => unknown,
-};
+// need to delete this
+// const CONTEXT_SELECTORS: Record<string, (state: unknown) => unknown> = {
+//   clinicId:   selectCurrentClinicId as (s: unknown) => unknown,
+//   patientId:  selectPatientId as (s: unknown) => unknown,
+//   accountId:  selectAccountId as (s: unknown) => unknown,
+//   claimId:    selectClaimId as (s: unknown) => unknown,
+// };
 
 export function useWidgetLifecycle(params: UseWidgetLifecycleParams): WidgetLifecycleResult {
   const { instanceId, widgetId, widgetVersion, requiredContext = [], viewPermission, editPermission } = params;

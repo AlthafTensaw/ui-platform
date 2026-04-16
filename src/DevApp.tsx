@@ -1,14 +1,32 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useAppDispatch } from './app/store/hooks';
 import { setClinicId, setPatientId } from './app/store/slices/contextSlice';
+import { setAuthenticated } from './app/store/slices/authSlice';
+import PatientDemographicsWidget from './platform/widgets/patient-demographics/PatientDemographicsWidget';
 
 export default function DevApp() {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    // Populate mock context so widgets pass the useWidgetLifecycle check
-    dispatch(setClinicId('clinic-123'));
-    dispatch(setPatientId('patient-456'));
+    // 1) Mock an authenticated user with permissions so we don't get 'Permission Denied'
+    dispatch(
+      setAuthenticated({
+        userId: 'dev123',
+        username: 'dev@dev.com',
+        displayName: 'Dev User',
+        currentClinicId: '83622',
+        clinicIds: ['83622'],
+        roles: ['admin'],
+        permissions: [
+          'patient.view',
+          'patient.edit',
+        ],
+      })
+    );
+
+    // 2) Populate mock context so widgets pass the useWidgetLifecycle context check
+    dispatch(setClinicId('83622'));
+    dispatch(setPatientId('2'));
   }, [dispatch]);
 
   return (
@@ -22,7 +40,7 @@ export default function DevApp() {
       
       <main style={{ border: '1px dashed var(--color-border)', padding: '1rem', minHeight: '400px' }}>
         {/* Drop your Widget components here! */}
-        
+        <PatientDemographicsWidget instanceId="dev-instance-1" widgetId="patient-demographics" />
       </main>
     </div>
   );
