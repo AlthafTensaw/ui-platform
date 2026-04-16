@@ -1,0 +1,18 @@
+.form { display: flex; flex-direction: column; gap: var(--space-4); }
+.sectionTitle {
+  font-size: var(--font-size-md); font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-800); padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-light); margin-bottom: var(--space-2);
+}
+.fieldGrid { display: grid; gap: var(--gap-field); }
+.cols1 { grid-template-columns: 1fr; }
+.cols2 { grid-template-columns: 1fr 1fr; }
+.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+.cols4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.span2 { grid-column: span 2; }
+.span3 { grid-column: span 3; }
+.span4 { grid-column: span 4; }
+.actions {
+  display: flex; justify-content: flex-end; gap: var(--space-3);
+  padding-top: var(--space-4); border-top: 1px solid var(--color-border-light);
+}

@@ -1,0 +1,51 @@
+/* ============================================================
+   ALLOFACTOR UI PLATFORM — CSS RESET
+   Minimal reset for consistent cross-browser baseline.
+   ============================================================ */
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-gray-900);
+  background: var(--color-gray-100);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+a:hover { color: var(--color-primary-hover); }
+
+button { cursor: pointer; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+input, select, textarea, button {
+  font-family: inherit;
+  font-size: inherit;
+}

@@ -1,0 +1,9 @@
+.shell {
+  display: grid;
+  gap: var(--gap-field);
+  width: 100%;
+  min-height: 100vh;
+  align-items: start;
+  padding: var(--space-4);
+  background: var(--color-gray-100);
+}

@@ -1,0 +1,10 @@
+.tabList { display: flex; gap: 0; border-bottom: 1px solid var(--color-border-light); }
+.tab {
+  padding: var(--space-2) var(--space-4); font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium); color: var(--color-gray-500);
+  border: none; border-bottom: 2px solid transparent; background: none;
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.tab:hover { color: var(--color-gray-700); }
+.tabActive { color: var(--color-primary-dark); border-bottom-color: var(--color-primary); }
+.tab:disabled { opacity: 0.5; cursor: not-allowed; }

@@ -1,0 +1,12 @@
+.resizer {
+  width: 4px;
+  cursor: col-resize;
+  background: var(--color-border-light);
+  transition: background var(--transition-fast);
+  flex-shrink: 0;
+  align-self: stretch;
+}
+.resizer:hover,
+.resizerActive {
+  background: var(--color-primary);
+}
