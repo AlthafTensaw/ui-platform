@@ -14,9 +14,13 @@ export interface SchemaFormProps {
   onChange: (fieldId: string, value: unknown) => void;
   onAction?: (actionId: string) => void;
   readOnly?: boolean;
+  /** If true, the default footer actions are not rendered. Use when moving actions to the header. */
+  hideActions?: boolean;
 }
 
-export function SchemaForm({ schema, values, errors = {}, onChange, onAction, readOnly }: SchemaFormProps) {
+export function SchemaForm({
+  schema, values, errors = {}, onChange, onAction, readOnly, hideActions,
+}: SchemaFormProps) {
   const isReadOnly = readOnly ?? schema.readOnly ?? false;
 
   return (
@@ -28,7 +32,7 @@ export function SchemaForm({ schema, values, errors = {}, onChange, onAction, re
           errors={errors} onChange={onChange} readOnly={isReadOnly}
         />
       ))}
-      {schema.actions?.length && !isReadOnly ? (
+      {schema.actions?.length && !isReadOnly && !hideActions ? (
         <div className={styles.actions}>
           {schema.actions.map((action) => (
             <Button

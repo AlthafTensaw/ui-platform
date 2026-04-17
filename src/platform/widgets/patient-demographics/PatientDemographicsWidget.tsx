@@ -12,9 +12,8 @@
  */
 import React from 'react';
 import { useWidgetLifecycle } from '@hooks/useWidgetLifecycle';
-import { SchemaForm } from '@components/schema/SchemaForm/SchemaForm';
+import { SchemaForm, SchemaHeaderActions } from '@components/schema';
 import { SectionCard } from '@components/business/cards/SectionCard';
-import { Button } from '@components/primitives/Button/Button';
 import {
   LoadingState,
   ErrorState,
@@ -103,16 +102,16 @@ export function PatientDemographicsWidget({
   // ── 5. Ready — view or edit ──
 
   // "Edit" button shown in the SectionCard header when NOT editing and user has permission.
-  const headerActions = !form.isEditing && lifecycle.canEdit ? (
-    <Button
-      variant="secondary"
-      size="sm"
-      onClick={form.startEdit}
-      disabled={!form.isHydrated}
-    >
-      Edit
-    </Button>
-  ) : undefined;
+  const headerActions = (
+    <SchemaHeaderActions
+      schema={patientDemographicsSchema}
+      isEditing={form.isEditing}
+      onAction={form.onAction}
+      startEdit={form.startEdit}
+      canEdit={lifecycle.canEdit}
+      isHydrated={form.isHydrated}
+    />
+  );
 
   return (
     <SectionCard title={title} actions={headerActions}>
@@ -129,6 +128,7 @@ export function PatientDemographicsWidget({
           onChange={form.onChange}
           onAction={form.onAction}
           readOnly={!form.isEditing}
+          hideActions={true}
         />
       </div>
     </SectionCard>
