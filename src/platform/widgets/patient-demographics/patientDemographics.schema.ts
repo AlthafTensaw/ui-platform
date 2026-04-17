@@ -2,14 +2,20 @@
  * patient-demographics widget — Schema
  *
  * Consumed by <SchemaForm> from @components/schema/SchemaForm/SchemaForm.
- * Field types, validators, and formatters reference the registered maps
- * in @utils/validators and @utils/formatters.
+ *
+ * Mandatory vs optional fields:
+ *   - Fields with `validation.required: true` MUST be filled before save.
+ *   - Phone fields use type `'phone'` → shared `validatorMap.phone` checks
+ *     10-digit format. The `formatter: 'phone'` applies `(XXX) XXX-XXXX`.
+ *   - Email fields use type `'email'` → `validatorMap.email` checks format.
+ *   - ZIP uses `validation.pattern` for 5-digit or 5+4 format.
+ *
+ * All validation runs client-side in `validateForm()` (see hooks file)
+ * BEFORE the API is called. Required-field violations produce per-field
+ * error highlights + a toast — the PUT never fires.
  */
 import type { SchemaFormDefinition } from '@components/schema/SchemaForm/schemaFormTypes';
 
-// 50 US states + DC. Kept in this file so the schema is self-contained.
-// If your platform exposes a shared lookup (e.g. selectStateOptions),
-// swap this constant for that selector at schema-build time.
 const US_STATE_OPTIONS = [
   'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN',
   'IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH',
@@ -28,13 +34,13 @@ export const patientDemographicsSchema: SchemaFormDefinition = {
           id: 'lastName',
           label: 'Name',
           type: 'text',
-          validation: { required: true, maxLength: 100 },
+          validation: { required: true, maxLength: 35 },
         },
         {
           id: 'firstName',
           label: 'First Name',
           type: 'text',
-          validation: { required: true, maxLength: 100 },
+          validation: { required: true, maxLength: 35 },
         },
         {
           id: 'dob',
@@ -53,14 +59,14 @@ export const patientDemographicsSchema: SchemaFormDefinition = {
           id: 'addressStreet1',
           label: 'Address',
           type: 'text',
-          validation: { required: true, maxLength: 200 },
+          validation: { required: true, maxLength: 50 },
           colSpan: 4,
         },
         {
           id: 'addressCity',
           label: 'City',
           type: 'text',
-          validation: { required: true, maxLength: 100 },
+          validation: { required: true, maxLength: 35 },
           colSpan: 2,
         },
         {
@@ -94,7 +100,7 @@ export const patientDemographicsSchema: SchemaFormDefinition = {
           id: 'patientPin',
           label: 'Patient PIN',
           type: 'text',
-          validation: { required: true, maxLength: 20 },
+          validation: { required: true, maxLength: 50 },
           colSpan: 2,
         },
       ],
@@ -108,21 +114,31 @@ export const patientDemographicsSchema: SchemaFormDefinition = {
           id: 'ecName',
           label: 'Emergency Name',
           type: 'text',
-          validation: { required: true, maxLength: 200 },
+          validation: { maxLength: 70 },
         },
         {
           id: 'ecRelationship',
           label: 'Relationship',
           type: 'text',
-          validation: { required: true, maxLength: 80 },
+          validation: { maxLength: 80 },
+          helperText: 'Not stored in DB — round-trips as empty.',
         },
-        { id: 'ecPhone', label: 'Phone', type: 'phone', formatter: 'phone',
-          validation: { required: true } },
-        { id: 'ecEmail', label: 'Email', type: 'email' },
+        { id: 'ecPhone', label: 'Phone', type: 'phone', formatter: 'phone' },
+        {
+          id: 'ecEmail',
+          label: 'Email',
+          type: 'email',
+          helperText: 'Not stored in DB — round-trips as empty.',
+        },
       ],
     },
   ],
   actions: [
+    {
+      id: 'cancel',
+      label: 'Cancel',
+      variant: 'secondary',
+    },
     {
       id: 'save',
       label: 'Save Changes',

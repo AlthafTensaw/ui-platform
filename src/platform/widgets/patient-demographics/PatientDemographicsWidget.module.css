@@ -1,7 +1,8 @@
 /*
  * PatientDemographicsWidget — widget-chrome styles.
- * SchemaForm owns the form grid; these rules handle only the
- * widget-level container and empty state. All tokens from tokens.css.
+ * SchemaForm owns the form grid layout and field styles.
+ * These rules handle only the widget container and empty state.
+ * All tokens from tokens.css (unprefixed).
  */
 
 .widget {

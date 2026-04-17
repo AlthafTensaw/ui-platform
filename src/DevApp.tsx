@@ -40,7 +40,14 @@ export default function DevApp() {
       
       <main style={{ border: '1px dashed var(--color-border)', padding: '1rem', minHeight: '400px' }}>
         {/* Drop your Widget components here! */}
-        <PatientDemographicsWidget instanceId="dev-instance-1" widgetId="patient-demographics" />
+        <PatientDemographicsWidget
+          instanceId="dev-instance-1"
+          widgetId="patient-demographics"
+          widgetVersion="1.0.0"
+          pageId="dev-preview-page"
+          // titleOverride="Patient Information (Preview)"
+          // instanceConfig={{ layout: 'standard', showExtendedFields: true }}
+        />
       </main>
     </div>
   );

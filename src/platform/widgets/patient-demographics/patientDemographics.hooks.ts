@@ -2,15 +2,15 @@
  * patient-demographics widget — Hooks
  *
  * usePatientDemographicsForm composes:
+ *   - View / Edit mode toggle (default view; explicit Edit → Save/Cancel)
  *   - RTK Query (get + update)
  *   - Flat<->nested mapping (SchemaForm uses flat keys)
- *   - Schema validation (validatorMap + field rules)
+ *   - Schema validation (validatorMap + field rules from schema)
+ *   - Hydration guard (PUT is blocked until GET succeeds at least once)
  *   - Dirty state dispatch (dirtyStateSlice)
  *   - Event emission on save (PATIENT_DEMOGRAPHICS_SAVED)
- *
- * Keeps the component file focused on rendering only.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@store/hooks';
 import { setWidgetDirty, clearWidgetDirty } from '@store/slices/dirtyStateSlice';
 import { validatorMap, required as requiredValidator } from '@utils/validators';
@@ -35,6 +35,7 @@ import type {
   PatientDemographicsUpdatePayload,
 } from './patientDemographics.types';
 
+// ── Empty form defaults ──────────────────────────────────────────────────
 const EMPTY_FORM: PatientDemographicsFormValues = {
   firstName: '', lastName: '', dob: '',
   addressStreet1: '', addressCity: '', addressState: '', addressZip: '',
@@ -43,13 +44,15 @@ const EMPTY_FORM: PatientDemographicsFormValues = {
   ecName: '', ecRelationship: '', ecPhone: '', ecEmail: '',
 };
 
-/** DTO -> flat form values. */
+// ── DTO <-> flat form helpers ────────────────────────────────────────────
+
+/** Server DTO → flat form values (keys match schema field ids). */
 function dtoToForm(dto: PatientDemographicsDTO): PatientDemographicsFormValues {
   const ec = dto.emergencyContact ?? { name: '', relationship: '', phone: '', email: null };
   return {
     firstName: dto.firstName ?? '',
-    lastName: dto.lastName ?? '',
-    dob: dto.dob ?? '',
+    lastName:  dto.lastName ?? '',
+    dob:       dto.dob ?? '',
     addressStreet1: dto.address?.street1 ?? '',
     addressCity:    dto.address?.city ?? '',
     addressState:   dto.address?.state ?? '',
@@ -66,7 +69,7 @@ function dtoToForm(dto: PatientDemographicsDTO): PatientDemographicsFormValues {
   };
 }
 
-/** Flat form values -> PUT payload. */
+/** Flat form values → PUT payload (nested DTO shape). */
 function formToPayload(v: PatientDemographicsFormValues): PatientDemographicsUpdatePayload {
   return {
     firstName: v.firstName.trim(),
@@ -94,7 +97,25 @@ function formToPayload(v: PatientDemographicsFormValues): PatientDemographicsUpd
   };
 }
 
-/** Validate flat values against the schema. Returns {fieldId: message}. */
+// ── Validation ───────────────────────────────────────────────────────────
+
+/**
+ * Validate flat values against the SchemaFormDefinition.
+ *
+ * Runs client-side before the API is ever called:
+ *   1. `required` — mandatory fields cannot be empty
+ *   2. `minLength` / `maxLength`
+ *   3. `pattern` + `patternMessage` (e.g. ZIP regex)
+ *   4. Field-type validator from shared `validatorMap` (phone, email)
+ *   5. Named `custom` validator override
+ *
+ * Answer to feedback #9: yes, the schema encodes mandatory vs optional
+ * per field via `validation.required`. Phone fields use type `'phone'`
+ * so `validatorMap.phone` applies 10-digit format checking. Email uses
+ * type `'email'` for format. ZIP uses `pattern` for 5/9 digit.
+ * All validation runs before the API call — empty required fields are
+ * blocked by the toast + error highlights.
+ */
 function validateForm(values: PatientDemographicsFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const section of patientDemographicsSchema.sections) {
@@ -124,13 +145,11 @@ function validateForm(values: PatientDemographicsFormValues): Record<string, str
           continue;
         }
       }
-      // Field-type driven validators from the shared map.
       const typeValidator = validatorMap[field.type];
       if (typeValidator) {
         const r = typeValidator(str);
         if (!r.valid) { errors[field.id] = r.message; continue; }
       }
-      // Custom named validator override.
       if (v?.custom) {
         const cv = validatorMap[v.custom];
         if (cv) {
@@ -143,6 +162,8 @@ function validateForm(values: PatientDemographicsFormValues): Record<string, str
   return errors;
 }
 
+// ── Exported types ───────────────────────────────────────────────────────
+
 export interface UsePatientDemographicsFormArgs {
   instanceId: string;
   widgetId: string;
@@ -151,7 +172,33 @@ export interface UsePatientDemographicsFormArgs {
   canEdit: boolean;
 }
 
-export function usePatientDemographicsForm(args: UsePatientDemographicsFormArgs) {
+export interface UsePatientDemographicsFormReturn {
+  values: PatientDemographicsFormValues;
+  errors: Record<string, string>;
+  dirty: boolean;
+  isLoading: boolean;
+  isFetching: boolean;
+  isError: boolean;
+  isSaving: boolean;
+  hasContext: boolean;
+  /** True when the widget is in edit mode. Default is false (view mode). */
+  isEditing: boolean;
+  /** True once GET has succeeded at least once — blocks save until data is loaded. */
+  isHydrated: boolean;
+  onChange: (fieldId: string, value: unknown) => void;
+  onAction: (actionId: string) => void;
+  /** Enter edit mode. No-op if canEdit is false or data hasn't loaded. */
+  startEdit: () => void;
+  /** Discard edits and return to view mode. */
+  cancelEdit: () => void;
+  refetch: () => void;
+}
+
+// ── Hook ─────────────────────────────────────────────────────────────────
+
+export function usePatientDemographicsForm(
+  args: UsePatientDemographicsFormArgs,
+): UsePatientDemographicsFormReturn {
   const { instanceId, widgetId, pageId, shouldLoad, canEdit } = args;
   const dispatch = useAppDispatch();
 
@@ -163,50 +210,97 @@ export function usePatientDemographicsForm(args: UsePatientDemographicsFormArgs)
     ? { patientId, clinicId }
     : undefined;
 
-  const getResult = useGetPatientDemographicsQuery(queryArgs ?? { patientId: '', clinicId: '' }, {
-    skip: !shouldLoad || !queryArgs,
-  });
+  const getResult = useGetPatientDemographicsQuery(
+    queryArgs ?? { patientId: '', clinicId: '' },
+    { skip: !shouldLoad || !queryArgs },
+  );
 
   const [updateMutation, updateState] = useUpdatePatientDemographicsMutation();
 
-  const [values, setValues] = useState<PatientDemographicsFormValues>(EMPTY_FORM);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [dirty, setDirty]   = useState(false);
+  const [values, setValues]           = useState<PatientDemographicsFormValues>(EMPTY_FORM);
+  const [errors, setErrors]           = useState<Record<string, string>>({});
+  const [dirty, setDirty]             = useState(false);
+  const [isEditing, setIsEditing]     = useState(false);
+  const [isHydrated, setIsHydrated]   = useState(false);
 
-  // Hydrate when server data arrives.
+  // Snapshot of server values — cancelEdit reverts to this.
+  const serverSnapshot = useRef<PatientDemographicsFormValues>(EMPTY_FORM);
+
+  // ── Hydrate from server ──
   useEffect(() => {
     if (getResult.data?.data) {
-      setValues(dtoToForm(getResult.data.data));
+      const formValues = dtoToForm(getResult.data.data);
+      setValues(formValues);
+      serverSnapshot.current = formValues;
       setErrors({});
       setDirty(false);
+      setIsHydrated(true);
+      // Exit edit mode when fresh server data arrives (e.g. after cache
+      // invalidation by another widget). User can click Edit again.
+      setIsEditing(false);
       dispatch(clearWidgetDirty(instanceId));
     }
   }, [getResult.data, dispatch, instanceId]);
 
-  // Dirty state in Redux follows local dirty flag.
+  // ── Dirty flag → Redux ──
   useEffect(() => {
     if (dirty) dispatch(setWidgetDirty({ instanceId, reason: 'unsaved demographics' }));
     else       dispatch(clearWidgetDirty(instanceId));
   }, [dirty, dispatch, instanceId]);
 
+  // ── Edit mode transitions ──
+  const startEdit = useCallback(() => {
+    if (!canEdit || !isHydrated) return;
+    setIsEditing(true);
+  }, [canEdit, isHydrated]);
+
+  const cancelEdit = useCallback(() => {
+    setValues(serverSnapshot.current);
+    setErrors({});
+    setDirty(false);
+    setIsEditing(false);
+    dispatch(clearWidgetDirty(instanceId));
+  }, [dispatch, instanceId]);
+
+  // ── Field change (gated to edit mode) ──
   const onChange = useCallback((fieldId: string, value: unknown) => {
+    if (!isEditing) return;
     setValues((prev) => ({ ...prev, [fieldId]: value as string }));
     setErrors((prev) => {
       if (!prev[fieldId]) return prev;
       const next = { ...prev }; delete next[fieldId]; return next;
     });
     setDirty(true);
-  }, []);
+  }, [isEditing]);
+
+  // ── Action handler ──
+  const eventSource = useMemo(() => ({
+    pageId, instanceId, widgetId,
+    userId: userId ?? undefined, clinicId: clinicId ?? undefined,
+  }), [pageId, instanceId, widgetId, userId, clinicId]);
 
   const onAction = useCallback(async (actionId: string) => {
+    // Cancel action — revert and exit edit mode.
+    if (actionId === 'cancel') {
+      cancelEdit();
+      return;
+    }
     if (actionId !== 'save') return;
-    if (!canEdit) return;
+    if (!canEdit || !isEditing) return;
     if (patientId == null || clinicId == null) return;
 
+    // Hydration guard: never PUT unless GET has succeeded.
+    if (!isHydrated) {
+      emitToast(dispatch, eventSource,
+        'warning', 'Data has not loaded yet. Please wait.');
+      return;
+    }
+
+    // Schema-driven validation (required, format, pattern).
     const nextErrors = validateForm(values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
-      emitToast(dispatch, { pageId, instanceId, widgetId, userId: userId ?? undefined, clinicId },
+      emitToast(dispatch, eventSource,
         'error', 'Please fix the highlighted fields.');
       return;
     }
@@ -216,35 +310,37 @@ export function usePatientDemographicsForm(args: UsePatientDemographicsFormArgs)
         patientId, clinicId, body: formToPayload(values),
       }).unwrap();
 
+      serverSnapshot.current = { ...values };
       setDirty(false);
+      setIsEditing(false);
       dispatch(clearWidgetDirty(instanceId));
 
-      emitPatientDemographicsSaved(
-        dispatch,
-        { pageId, instanceId, widgetId, userId: userId ?? undefined, clinicId },
-        { patientId, clinicId },
-      );
-      emitToast(dispatch, { pageId, instanceId, widgetId, userId: userId ?? undefined, clinicId },
-        'success', 'Demographics saved.');
+      emitPatientDemographicsSaved(dispatch, eventSource, { patientId, clinicId });
+      emitToast(dispatch, eventSource, 'success', 'Demographics saved.');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Save failed.';
-      emitToast(dispatch, { pageId, instanceId, widgetId, userId: userId ?? undefined, clinicId },
-        'error', message);
+      emitToast(dispatch, eventSource, 'error', message);
     }
-  }, [canEdit, patientId, clinicId, values, dispatch, updateMutation, instanceId, widgetId, pageId, userId]);
+  }, [canEdit, isEditing, isHydrated, patientId, clinicId, values, dispatch,
+      updateMutation, instanceId, cancelEdit, eventSource]);
 
   return useMemo(() => ({
     values,
     errors,
     dirty,
-    isLoading: getResult.isLoading,
+    isLoading:  getResult.isLoading,
     isFetching: getResult.isFetching,
-    isError: !!getResult.error,
-    isSaving: updateState.isLoading,
-    hasContext: patientId != null && clinicId != null,
+    isError:    !!getResult.error,
+    isSaving:   updateState.isLoading,
+    hasContext:  patientId != null && clinicId != null,
+    isEditing,
+    isHydrated,
     onChange,
     onAction,
+    startEdit,
+    cancelEdit,
     refetch: getResult.refetch,
-  }), [values, errors, dirty, getResult.isLoading, getResult.isFetching, getResult.error,
-       getResult.refetch, updateState.isLoading, patientId, clinicId, onChange, onAction]);
+  }), [values, errors, dirty, getResult.isLoading, getResult.isFetching,
+       getResult.error, getResult.refetch, updateState.isLoading, patientId,
+       clinicId, isEditing, isHydrated, onChange, onAction, startEdit, cancelEdit]);
 }

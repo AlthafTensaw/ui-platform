@@ -6,7 +6,7 @@ import { createApi, fetchBaseQuery, type BaseQueryFn } from '@reduxjs/toolkit/qu
 import { getAccessToken } from '../auth/cognitoAuth';
 
 // Environment config — replace with your .env / config system
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL ?? 'https://sensually-explicit-phobia.ngrok-free.dev/api';
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000/api';
 
 const baseQuery = fetchBaseQuery({
   baseUrl: API_BASE_URL,
