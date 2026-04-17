@@ -105,7 +105,7 @@ export function PatientDemographicsWidget({
   // "Edit" button shown in the SectionCard header when NOT editing and user has permission.
   const headerActions = !form.isEditing && lifecycle.canEdit ? (
     <Button
-      variant="ghost"
+      variant="secondary"
       size="sm"
       onClick={form.startEdit}
       disabled={!form.isHydrated}
