@@ -16,3 +16,16 @@
   display: flex; justify-content: flex-end; gap: var(--space-3);
   padding-top: var(--space-4); border-top: 1px solid var(--color-border-light);
 }
+.summaryField { 
+  display: flex; flex-direction: column; gap: 0; 
+  padding: var(--space-1) 0;
+}
+.summaryLabel {
+  font-size: 10px; font-weight: var(--font-weight-bold);
+  color: var(--color-gray-500); text-transform: uppercase; 
+  letter-spacing: 0.05em; line-height: 1; margin-bottom: 2px;
+}
+.summaryValue {
+  font-size: var(--font-size-base); font-weight: var(--font-weight-medium);
+  color: var(--color-gray-900); line-height: 1.2;
+}

@@ -16,10 +16,12 @@ export interface SchemaFormProps {
   readOnly?: boolean;
   /** If true, the default footer actions are not rendered. Use when moving actions to the header. */
   hideActions?: boolean;
+  /** 'form' (default) shows inputs. 'summary' shows clean labels and values. */
+  variant?: 'form' | 'summary';
 }
 
 export function SchemaForm({
-  schema, values, errors = {}, onChange, onAction, readOnly, hideActions,
+  schema, values, errors = {}, onChange, onAction, readOnly, hideActions, variant = 'form',
 }: SchemaFormProps) {
   const isReadOnly = readOnly ?? schema.readOnly ?? false;
 
@@ -30,6 +32,7 @@ export function SchemaForm({
         <SchemaFormSectionRenderer
           key={section.id} section={section} values={values}
           errors={errors} onChange={onChange} readOnly={isReadOnly}
+          variant={variant}
         />
       ))}
       {schema.actions?.length && !isReadOnly && !hideActions ? (
@@ -53,10 +56,11 @@ export function SchemaForm({
 }
 
 function SchemaFormSectionRenderer({
-  section, values, errors, onChange, readOnly,
+  section, values, errors, onChange, readOnly, variant,
 }: {
   section: SchemaFormSection; values: Record<string, unknown>;
-  errors: Record<string, string>; onChange: (id: string, v: unknown) => void; readOnly: boolean;
+  errors: Record<string, string>; onChange: (id: string, v: unknown) => void;
+  readOnly: boolean; variant: 'form' | 'summary';
 }) {
   const [expanded, setExpanded] = useState(section.defaultExpanded !== false);
   const cols = section.columns ?? 2;
@@ -85,6 +89,7 @@ function SchemaFormSectionRenderer({
                   error={errors[field.id]}
                   onChange={(v) => onChange(field.id, v)}
                   readOnly={readOnly || field.readOnly}
+                  variant={variant}
                 />
               </div>
             );
@@ -96,12 +101,30 @@ function SchemaFormSectionRenderer({
 }
 
 function SchemaFieldRenderer({
-  field, value, error, onChange, readOnly,
+  field, value, error, onChange, readOnly, variant,
 }: {
   field: SchemaFieldDefinition; value: unknown; error?: string;
-  onChange: (v: unknown) => void; readOnly?: boolean;
+  onChange: (v: unknown) => void; readOnly?: boolean; variant: 'form' | 'summary';
 }) {
   const strVal = value != null ? String(value) : '';
+
+  if (variant === 'summary') {
+    const formatter = field.type ? formatterMap[field.type] : undefined;
+    let displayValue = formatter ? formatter(value) : strVal;
+
+    // Handle select labels specifically
+    if (field.type === 'select' && field.options && value != null) {
+      const opt = field.options.find(o => String(o.value) === String(value));
+      if (opt) displayValue = opt.label;
+    }
+
+    return (
+      <div className={styles.summaryField}>
+        <div className={styles.summaryLabel}>{field.label}</div>
+        <div className={styles.summaryValue}>{displayValue || '—'}</div>
+      </div>
+    );
+  }
 
   switch (field.type) {
     case 'select':

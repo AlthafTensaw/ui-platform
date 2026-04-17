@@ -28,7 +28,7 @@ export const patientDemographicsSchema: SchemaFormDefinition = {
   sections: [
     {
       id: 'identity',
-      columns: 2,
+      columns: 3,
       fields: [
         {
           id: 'lastName',
@@ -47,7 +47,6 @@ export const patientDemographicsSchema: SchemaFormDefinition = {
           label: 'DOB',
           type: 'date',
           validation: { required: true },
-          colSpan: 2,
         },
       ],
     },
@@ -101,7 +100,6 @@ export const patientDemographicsSchema: SchemaFormDefinition = {
           label: 'Patient PIN',
           type: 'text',
           validation: { required: true, maxLength: 50 },
-          colSpan: 2,
         },
       ],
     },

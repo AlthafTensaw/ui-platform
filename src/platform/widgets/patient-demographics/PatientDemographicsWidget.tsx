@@ -10,7 +10,7 @@
  *
  * Render order: permissionDenied → missing context → loading → error → ready
  */
-import React from 'react';
+
 import { useWidgetLifecycle } from '@hooks/useWidgetLifecycle';
 import { SchemaForm, SchemaHeaderActions } from '@components/schema';
 import { SectionCard } from '@components/business/cards/SectionCard';
@@ -129,6 +129,7 @@ export function PatientDemographicsWidget({
           onAction={form.onAction}
           readOnly={!form.isEditing}
           hideActions={true}
+          variant={form.isEditing ? 'form' : 'summary'}
         />
       </div>
     </SectionCard>
